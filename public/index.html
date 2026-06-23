@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kirkstone Inventory</title>
+    <style>
+        :root {
+            --primary: #0f3460;
+            --accent: #00d4ff;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --bg: #f5f6fa;
+            --card: #ffffff;
+            --text: #2d3436;
+            --text-light: #636e72;
+            --border: #dfe6e9;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --header-h: 56px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: var(--header-h);
+            padding-bottom: 70px;
+        }
+
+        /* Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 0 1rem;
+            height: var(--header-h);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size: 1.1rem; font-weight: 700; }
+        .header-buttons { display: flex; gap: 0.5rem; align-items: center; }
+        
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background: var(--accent); color: var(--primary); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.78rem; }
+        .btn-full { width: 100%; padding: 0.8rem; }
+        .btn-icon { background: none; border: none; color: white; font-size: 1.3rem; cursor: pointer; padding: 0.4rem; }
+
+        /* Login Screen */
+        #loginScreen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .login-box {
+            background: var(--card);
+            padding: 2rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-box h2 { text-align: center; margin-bottom: 1.5rem; color: var(--primary); }
+        
+        /* Form Elements */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+            color: var(--text-light);
+            font-size: 0.88rem;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            -webkit-appearance: none;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.15);
+        }
+
+        /* Main Content */
+        #appScreen { display: none; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+            margin-bottom: 1.2rem;
+        }
+        .stat-card {
+            background: var(--card);
+            padding: 1rem 0.6rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        .stat-card .stat-icon { font-size: 1.2rem; margin-bottom: 0.3rem; }
+        .stat-card h3 {
+            font-size: 0.65rem;
+            color: var(--text-light);
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-card .value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+        .stat-card.warning .value { color: var(--danger); }
+
+        /* Section Card */
+        .section {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .section-header h2 { font-size: 0.95rem; font-weight: 700; }
+        
+        .filter-bar {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .filter-bar input {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .filter-bar input:focus { outline: none; border-color: var(--accent); }
+        .filter-bar .btn { white-space: nowrap; }
+
+        /* Desktop Table */
+        .table-wrapper { display: block; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+        td strong { font-size: 0.9rem; }
+        tr:hover { background: #f8f9fa; }
+
+        /* Mobile Product Cards */
+        .mobile-cards { display: none; }
+        .product-card {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .product-card:last-child { border-bottom: none; }
+        
+        .pc-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem; }
+        .pc-name { font-weight: 600; font-size: 0.95rem; flex: 1; }
+        .pc-sku { font-size: 0.72rem; color: var(--text-light); font-family: monospace; }
+        
+        .pc-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .pc-qty {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .pc-qty.low { color: var(--danger); }
+        .pc-qty.ok { color: var(--success); }
+        .pc-prices { display: flex; gap: 0.8rem; font-size: 0.8rem; color: var(--text-light); }
+        .pc-category {
+            font-size: 0.7rem;
+            background: rgba(0,212,255,0.1);
+            color: var(--primary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .pc-actions {
+            display: flex;
+            gap: 0.4rem;
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid var(--border);
+        }
+        .pc-actions .btn { flex: 1; text-align: center; padding: 0.5rem 0.3rem; }
+
+        /* Stock Log */
+        .log-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .log-item:last-child { border-bottom: none; }
+        .log-left { flex: 1; min-width: 0; }
+        .log-product { font-weight: 500; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .log-note { font-size: 0.75rem; color: var(--text-light); margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .log-right { text-align: right; flex-shrink: 0; }
+        .log-qty { font-weight: 700; font-size: 0.9rem; }
+        .log-date { font-size: 0.7rem; color: var(--text-light); margin-top: 0.15rem; }
+
+        /* Badges */
+        .badge {
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .badge-low { background: var(--warning); color: white; }
+        .badge-ok { background: var(--success); color: white; }
+        .badge-in { background: var(--success); color: white; }
+        .badge-out { background: var(--danger); color: white; }
+
+        /* Modal / Bottom Sheet */
+         .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+         }
+         .modal.active { display: flex; }
+          @media (max-width: 768px) {
+             .modal {
+               align-items: flex-end;
+             }
+           }
+           .modal-content {
+             background: var(--card);
+             border-radius: 20px;
+             padding: 1.2rem;
+             width: 100%;
+             max-width: 600px;
+             margin: 0 auto;
+             max-height: 80vh;
+             overflow-y: auto;
+           }
+           @media (max-width: 768px) {
+             .modal-content {
+               border-radius: 20px 20px 0 0;
+               max-height: 80vh;
+             }
+           }
+           .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-header h3 { font-size: 1.05rem; font-weight: 700; }
+        .close-btn {
+            background: #f0f0f0;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .two-col .form-group { margin-bottom: 0; }
+        .top-margin { margin-top: 0.75rem; }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+            z-index: 50;
+            padding: 0.4rem 0;
+            padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0));
+        }
+        .bottom-nav-inner {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.3rem 0.5rem;
+            color: var(--text-light);
+            font-size: 0.65rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .nav-item .nav-icon { font-size: 1.3rem; margin-bottom: 0.1rem; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item.fab .nav-icon {
+            background: var(--accent);
+            color: var(--primary);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+            box-shadow: 0 4px 12px rgba(0,212,255,0.4);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: calc(var(--header-h) + 1rem);
+            left: 1rem;
+            right: 1rem;
+            background: var(--success);
+            color: white;
+            padding: 0.8rem 1rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transform: translateY(-100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { background: var(--danger); }
+
+        @media (min-width: 769px) {
+            .mobile-cards { display: none !important; }
+            .table-wrapper { display: block !important; }
+            .bottom-nav { display: none !important; }
+        }
+
+        @media (max-width: 768px) {
+            .table-wrapper { display: none !important; }
+            .mobile-cards { display: block !important; }
+            .bottom-nav { display: block !important; }
+            header h1 { font-size: 0.95rem; }
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+            .stat-card { padding: 0.7rem 0.3rem; }
+            .stat-card h3 { font-size: 0.55rem; }
+            .stat-card .value { font-size: 1.1rem; }
+            .container { padding: 0.7rem; }
+            .section { margin-bottom: 0.8rem; }
+            .section-header { padding: 0.7rem 0.8rem; }
+            .section-header h2 { font-size: 0.85rem; }
+            .filter-bar { padding: 0.6rem 0.8rem; gap: 0.4rem; }
+            .filter-bar input { padding: 0.55rem; font-size: 0.85rem; }
+            .two-col { grid-template-columns: 1fr; gap: 0; }
+            .pc-qty { font-size: 1.1rem; }
+        }
+
+        @media (max-width: 380px) {
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.3rem; }
+            .stat-card h3 { font-size: 0.5rem; }
+            .stat-card .value { font-size: 0.95rem; }
+            .pc-prices { flex-direction: column; gap: 0; }
+        }
+
+        /* Loading spinner */
+        .loading { text-align: center; padding: 3rem 1rem; color: var(--text-light); }
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>🔧 Kirkstone Inventory</h1>
+        <div class="header-buttons">
+            <button class="btn btn-primary btn-sm" id="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2>Sign In</h2>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter username" value="admin" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter password" value="admin123" autocomplete="current-password">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="login()">Sign In</button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="appScreen">
+        <div class="container">
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <h3>Products</h3>
+                    <div class="value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <h3>Total Qty</h3>
+                    <div class="value" id="statQty">0</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon">⚠️</div>
+                    <h3>Low Stock</h3>
+                    <div class="value" id="statLow">0</div>
+                </div>
+            </div>
+
+            <!-- Products -->
+            <div class="section">
+                <div class="section-header">
+                    <h2>Products</h2>
+                    <button class="btn btn-primary btn-sm" onclick="showAddProduct()">+ Add</button>
+                </div>
+                <div class="filter-bar">
+                    <input type="text" id="searchInput" placeholder="Search name or SKU..." oninput="loadProducts()">
+                    <button class="btn btn-sm btn-danger" onclick="loadProducts('low')">Low</button>
+                    <button class="btn btn-sm btn-success" onclick="loadProducts()">All</button>
+                </div>
+
+                <!-- Mobile Product Cards -->
+                <div class="mobile-cards" id="mobileCards"></div>
+
+                <!-- Desktop Table -->
+                <div class="table-wrapper">
+                    <table>
+                              <thead>
+                                  <tr>
+                                      <th>SKU</th>
+                                      <th>Name</th>
+                                      <th>Category</th>
+                                      <th>Rack</th>
+                                      <th>Serial</th>
+                                      <th>Qty</th>
+                                      <th>Cost</th>
+                                      <th>Price</th>
+                                      <th>Action</th>
+                                  </tr>
+                              </thead>
+                        <tbody id="productTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Stock Log -->
+            <div class="section">
+                <div class="section-header">
+                    <h2>Stock Log</h2>
+                    <button class="btn btn-sm btn-primary" onclick="loadStockLog()">Refresh</button>
+                </div>
+                <div id="stockLog"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation (mobile) -->
+    <nav class="bottom-nav">
+        <div class="bottom-nav-inner">
+            <button class="nav-item active" onclick="loadProducts(); toggleNav(this);">
+                <span class="nav-icon">📦</span>
+                Products
+            </button>
+            <button class="nav-item" onclick="loadProducts('low'); toggleNav(this);">
+                <span class="nav-icon">⚠️</span>
+                Low Stock
+            </button>
+            <button class="nav-item fab" onclick="showAddProduct(); toggleNav(null);">
+                <span class="nav-icon">+</span>
+                Add
+            </button>
+            <button class="nav-item" onclick="loadStockLog(); toggleNav(this);">
+                <span class="nav-icon">📋</span>
+                Log
+            </button>
+            <button class="nav-item" onclick="logout(); toggleNav(null);">
+                <span class="nav-icon">🚪</span>
+                Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Add/Edit Product Modal -->
+    <div class="modal" id="productModal" onclick="if(event.target===this)closeModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Product</h3>
+                <button class="close-btn" onclick="closeModal()" ontouchstart="closeModal()">&times;</button>
+            </div>
+            <form onsubmit="saveProduct(event)">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="prodName">Name *</label>
+                    <input type="text" id="prodName" required placeholder="e.g. Carrier Furnace 80k">
+                </div>
+                <div class="form-group">
+                    <label for="prodSku">SKU</label>
+                    <input type="text" id="prodSku" placeholder="e.g. CF80K">
+                </div>
+                 <div class="form-group">
+                     <label for="prodCategory">Category</label>
+                     <select id="prodCategory">
+                         <option value="">None</option>
+                     </select>
+                 </div>
+                  <div class="form-group">
+                      <label for="prodBrand">Brand</label>
+                      <input type="text" id="prodBrand" placeholder="e.g. Carrier, Lennox, Rheem">
+                  </div>
+                   <div class="form-group">
+                       <label for="prodRack">Rack Location</label>
+                       <input type="text" id="prodRack" placeholder="e.g. Rack A-12, Shelf 3B">
+                   </div>
+                    <div class="form-group">
+                        <label for="prodSerial">Serial Number</label>
+                        <input type="text" id="prodSerial" placeholder="e.g. SN-ABC-12345">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodDesc">Description</label>
+                        <input type="text" id="prodDesc" placeholder="Product description, specs, notes...">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodPerson">Person</label>
+                      <input type="text" id="prodPerson" placeholder="e.g. John Smith">
+                  </div>
+                  <div class="form-group">
+                      <label for="prodCompany">Company</label>
+                      <input type="text" id="prodCompany" placeholder="e.g. Acme Corp">
+                  </div>
+              <div class="two-col">
+                    <div class="form-group">
+                        <label for="prodCost">Unit Cost ($)</label>
+                        <input type="number" id="prodCost" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodPrice">Sell Price ($)</label>
+                        <input type="number" id="prodPrice" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label for="prodMin">Min Qty</label>
+                        <input type="number" id="prodMin" value="5" min="0">
+                    </div>
+                    <div class="form-group top-margin" id="initQtyGroup">
+                        <label for="prodQty">Initial Qty</label>
+                        <input type="number" id="prodQty" value="0" min="0">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full top-margin">Save Product</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Remove Stock Modal -->
+    <div class="modal" id="removeStockModal" onclick="if(event.target===this)closeRemoveModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Remove Stock</h3>
+                <button class="close-btn" onclick="closeRemoveModal()" ontouchstart="closeRemoveModal()">&times;</button>
+            </div>
+            <form onsubmit="submitRemoveStock(event)">
+                <input type="hidden" id="removeStockProductId">
+                <input type="hidden" id="removeStockMaxQty">
+                <div class="form-group">
+                    <label for="removeStockProductName">Product</label>
+                    <input type="text" id="removeStockProductName" readonly style="background: var(--bg-secondary);">
+                </div>
+                <div class="form-group">
+                    <label for="removeQty">Quantity to Remove *</label>
+                    <input type="number" id="removeQty" required min="1" placeholder="Enter quantity">
+                </div>
+                <div class="form-group">
+                    <label for="removePerson">Person</label>
+                    <input type="text" id="removePerson" placeholder="e.g. John Smith">
+                </div>
+                <div class="form-group">
+                    <label for="removeCompany">Company</label>
+                    <input type="text" id="removeCompany" placeholder="e.g. Acme Corp">
+                </div>
+                <div class="form-group">
+                    <label for="removeNote">Note</label>
+                    <input type="text" id="removeNote" placeholder="Optional note">
+                </div>
+                 <button type="submit" class="btn btn-danger btn-full top-margin">Confirm Remove</button>
+             </form>
+         </div>
+     </div>
+
+     <!-- Delete Confirmation Modal -->
+     <div class="modal" id="deleteConfirmModal" onclick="if(event.target===this)closeDeleteConfirm()">
+         <div class="modal-content">
+             <div class="modal-header">
+                 <h3>🗑️ Confirm Deletion</h3>
+                 <button class="close-btn" onclick="closeDeleteConfirm()">&times;</button>
+             </div>
+             <form onsubmit="confirmDeleteProduct(event)">
+                 <div class="form-group">
+                     <p style="color:var(--text); margin-bottom:1rem; line-height:1.6;">
+                         Are you sure you want to delete this product?<br>
+                         <strong style="color:var(--danger);">This action cannot be undone.</strong>
+                     </p>
+                 </div>
+                 <div class="form-group">
+                     <label for="deleteProductName">Product Name</label>
+                     <input type="text" id="deleteProductName" readonly style="background:var(--bg-secondary); color:var(--text-light);">
+                     <input type="hidden" id="deleteConfirmProductId">
+                 </div>
+                 <div class="modal-actions" style="display:flex; gap:10px; margin-top:1.5rem; flex-wrap:wrap;">
+                     <button type="button" onclick="closeDeleteConfirm()" class="btn btn-secondary" style="flex:1;">Cancel</button>
+                     <button type="submit" class="btn btn-danger" style="flex:1;">Yes, Delete</button>
+                 </div>
+             </form>
+         </div>
+      </div>
+
+      <!-- Serial Numbers Modal -->
+      <div class="modal" id="serialsModal" onclick="if(event.target===this)closeSerialsModal()">
+          <div class="modal-content" style="max-width:700px">
+              <div class="modal-header">
+                  <h3>🔢 Serial Numbers</h3>
+                  <button class="close-btn" onclick="closeSerialsModal()">&times;</button>
+              </div>
+              <div id="serialsHeader" style="margin-bottom:1rem; padding:1rem; background:var(--bg-secondary); border-radius:8px;">
+                  <strong id="serialsProductName"></strong>
+                  <div style="display:flex; gap:1rem; margin-top:0.5rem; flex-wrap:wrap;">
+                      <span style="background:var(--primary);color:white;padding:2px 8px;border-radius:4px;font-size:0.8rem;" id="serialsTotal">Total: 0</span>
+                      <span style="background:#28a745;color:white;padding:2px 8px;border-radius:4px;font-size:0.8rem;" id="serialsInStock">In Stock: 0</span>
+                      <span style="background:#ffc107;color:#333;padding:2px 8px;border-radius:4px;font-size:0.8rem;" id="serialsOnOrder">On Order: 0</span>
+                      <span style="background:#dc3545;color:white;padding:2px 8px;border-radius:4px;font-size:0.8rem;" id="serialsDefective">Defective: 0</span>
+                  </div>
+              </div>
+              
+              <!-- Add serial form inline -->
+              <div style="margin-bottom:1rem; padding:1rem; background:var(--bg-secondary); border-radius:8px;">
+                  <strong style="font-size:0.9rem; margin-bottom:0.5rem; display:block;">Add Serial Number</strong>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <input type="text" id="newSerial" placeholder="Enter serial number *" style="flex:2; min-width:150px; padding:8px; border:1px solid var(--border); border-radius:6px;">
+                      <select id="newSerialStatus" style="flex:1; min-width:100px; padding:8px; border:1px solid var(--border); border-radius:6px;">
+                          <option value="in_stock">In Stock</option>
+                          <option value="on_order">On Order</option>
+                          <option value="defective">Defective</option>
+                          <option value="sold">Sold</option>
+                          <option value="warranty">Warranty</option>
+                      </select>
+                      <button onclick="addSerialNumber()" class="btn btn-primary" style="flex:0; white-space:nowrap;">Add</button>
+                  </div>
+                  <div style="margin-top:0.5rem;">
+                      <input type="text" id="newSerialNote" placeholder="Optional note" style="width:100%; padding:6px; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
+                  </div>
+              </div>
+              
+              <!-- Bulk add section -->
+              <details style="margin-bottom:1rem;">
+                  <summary style="cursor:pointer; color:var(--accent); font-size:0.9rem; font-weight:600;">📋 Bulk Add Serials (one per line)</summary>
+                  <div style="margin-top:0.5rem;">
+                      <textarea id="bulkSerialText" rows="4" placeholder="Enter serial numbers, one per line&#10;SN-001&#10;SN-002&#10;SN-003" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; font-family:monospace; font-size:0.85rem; resize:vertical;"></textarea>
+                      <button onclick="bulkAddSerials()" class="btn btn-primary btn-full" style="margin-top:8px;">Bulk Add Serials</button>
+                      <div id="bulkAddResult" style="margin-top:0.5rem; font-size:0.85rem;"></div>
+                  </div>
+              </details>
+              
+              <!-- Serial list -->
+              <div id="serialsList" style="max-height:400px; overflow-y:auto;">
+                  <div class="loading">Loading serials...</div>
+              </div>
+          </div>
+      </div>
+
+      <script>
+    let token;
+    try {
+        token = localStorage.getItem('token');
+      } catch (e) {
+         // localStorage might be blocked in some browsers
+        window.token = null;
+        window.API = window.location.origin;
+         console.warn('localStorage blocked');
+      }
+    const API = window.location.origin;
+    window.token = token;
+    window.API = API;
+
+    // Toast notification
+    function showToast(message, isError) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast' + (isError ? ' error' : '');
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // Login
+    function login() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        if (!username || !password) { showToast('Please enter username and password', true); return; }
+        
+        fetch(API + '/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.token) {
+                token = data.token;
+                window.token = token;
+                localStorage.setItem('token', token);
+                showApp();
+            } else {
+                showToast(data.error || 'Login failed', true);
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    function showApp() {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appScreen').style.display = 'block';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        loadCategories();
+        loadProducts();
+        loadStockLog();
+    }
+
+    function logout() {
+        token = null;
+        localStorage.removeItem('token');
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('appScreen').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'none';
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    }
+
+    document.getElementById('logoutBtn')?.addEventListener('click', logout);
+
+    // Bottom nav
+    function toggleNav(item) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if (item) item.classList.add('active');
+    }
+
+    // Categories
+    function loadCategories() {
+        fetch(API + '/api/categories', { headers: { 'Authorization': 'Bearer ' + token } })
+        .then(r => r.json())
+        .then(categories => {
+            const select = document.getElementById('prodCategory');
+            select.innerHTML = '<option value="">Select category</option>';
+            categories.forEach(c => {
+                select.innerHTML += '<option value="' + c.id + '">' + c.name + '</option>';
+            });
+        })
+        .catch(err => console.error('Categories error:', err));
+    }
+
+    // Products
+    function loadProducts(filter) {
+        let url = API + '/api/products?';
+        if (filter === 'low') {
+            url += 'low_stock=1';
+        } else {
+            // Use search input value or the filter parameter
+            const searchVal = document.getElementById('searchInput')?.value || filter || '';
+            if (searchVal) url += 'name=' + encodeURIComponent(searchVal);
+        }
+        
+        fetch(url, { headers: { 'Authorization': 'Bearer ' + token } })
+         .then(r => r.json())
+         .then(products => {
+            updateStats(products);
+            renderProducts(products);
+         })
+         .catch(err => {
+            console.error(err);
+            showToast('Failed to load products', true);
+         });
+     }
+
+    function updateStats(products) {
+        document.getElementById('statTotal').textContent = products.length;
+        document.getElementById('statQty').textContent = products.reduce((s, p) => s + (p.quantity || 0), 0);
+        document.getElementById('statLow').textContent = products.filter(p => p.quantity <= (p.min_qty || 0)).length;
+    }
+
+    function renderProducts(products) {
+        const table = document.getElementById('productTable');
+        const cards = document.getElementById('mobileCards');
+        
+        if (!products.length) {
+            const empty = '<div class="loading">No products found</div>';
+            table.innerHTML = empty;
+            cards.innerHTML = empty;
+            return;
+        }
+
+        // Desktop table rows
+        table.innerHTML = products.map(p => {
+            const low = p.quantity <= (p.min_qty || 0);
+            const lowClass = low ? 'badge-low' : 'badge-ok';
+            const lowText = low ? '⚠ LOW' : 'OK';
+            const brandText = p.brand ? `<br><span style="font-size:0.7rem;color:var(--accent)">${p.brand}</span>` : '';
+            const rackText = p.rack ? `<span style="background:var(--primary);color:white;padding:2px 6px;border-radius:4px;font-size:0.75rem;font-weight:600;">${p.rack}</span>` : '<span style="color:var(--text-light);font-size:0.75rem;">—</span>';
+            const serialText = p.serial ? `<span style="font-family:monospace;font-size:0.75rem;color:var(--accent);">${p.serial}</span>` : '<span style="color:var(--text-light);font-size:0.75rem;">—</span>';
+            const descText = p.description ? `<br><span style="font-size:0.7rem;color:var(--text-light);font-style:italic;">${p.description.substring(0, 50)}${p.description.length > 50 ? '...' : ''}</span>` : '';
+            const serialCount = p.total_serials || 0;
+            const serialBtn = serialCount > 0 ? `<button class="btn btn-sm btn-success" onclick="openSerialsModal(${p.id}, '${p.name.replace(/'/g, "\\'").substring(0, 30)}')" style="margin-left:4px;" title="View/Edit Serial Numbers">📋<span style="font-size:0.65rem">${serialCount}</span></button>` : '';
+            return `<tr>
+                     <td style="font-family:monospace;font-size:0.8rem;color:var(--text-light)">${p.sku || '—'}</td>
+                     <td><strong>${p.name}</strong>${brandText}${descText}</td>
+                     <td>${p.category_name || '<span style="color:var(--text-light)">Unset</span>'}</td>
+                     <td style="text-align:center">${rackText}</td>
+                     <td style="text-align:center">${serialText}</td>
+                     <td><span class="badge ${lowClass}">${p.quantity} ${lowText}</span></td>
+                     <td style="color:var(--text-light)">$${(p.unit_cost || 0).toFixed(2)}</td>
+                     <td style="color:var(--text-light)">$${(p.sell_price || 0).toFixed(2)}</td>
+                     <td>
+                         ${serialBtn}
+                         <button class="btn btn-sm btn-warning" onclick="openRemoveModal(${p.id}, '${p.name.replace(/'/g, "\\'")}', ${p.quantity})">- Remove</button>
+                         <button class="btn btn-sm btn-primary" onclick="editProduct(${p.id})">Edit</button>
+                         <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})" style="margin-left: 4px;">🗑</button>
+                     </td>
+               </tr>`;
+          }).join('');
+
+         // Mobile product cards
+         cards.innerHTML = products.map(p => {
+            const low = p.quantity <= (p.min_qty || 0);
+            const qtyClass = low ? 'low' : 'ok';
+            const brandBadge = p.brand ? `<span class="pc-category">${p.brand}</span> ` : '';
+            const rackBadge = p.rack ? `<span class="pc-category" style="background:var(--primary);color:white;">${p.rack}</span>` : '';
+            const serialBadge = p.serial ? `<span class="pc-category" style="font-family:monospace;color:var(--accent);">SN: ${p.serial}</span>` : '';
+            const descBadge = p.description ? `<span class="pc-category" style="font-size:0.7rem;color:var(--text-light);font-style:italic;">${p.description.substring(0, 60)}${p.description.length > 60 ? '...' : ''}</span>` : '';
+            const serialCount = p.total_serials || 0;
+            const serialViewBadge = serialCount > 0 ? `<span class="pc-category" style="background:var(--success);color:white;font-size:0.7rem;margin-left:4px;">📋 ${serialCount}</span>` : '';
+            const serialViewBtn = serialCount > 0 ? `<button class="btn btn-sm btn-success" onclick="openSerialsModal(${p.id}, '${p.name.replace(/'/g, "\\'").substring(0, 25)}')" style="flex:1; margin-top:4px;">📋 View Serials (${serialCount})</button>` : '';
+            return `<div class="product-card">
+                   <div class="pc-row">
+                       <div>
+                           <div class="pc-sku">${p.sku || '—'}</div>
+                           <div class="pc-name">${p.name}</div>
+                       </div>
+                       ${serialCount > 0 ? `<button class="btn btn-sm btn-success" onclick="openSerialsModal(${p.id}, '${p.name.replace(/'/g, "\\'").substring(0, 25)}')" title="View Serials">📋<span style="font-size:0.65rem">${serialCount}</span></button>` : ''}
+                   </div>
+                   <div class="pc-meta">
+                       <div>
+                           ${brandBadge}
+                           <span class="pc-category">${p.category_name || 'Unset'}</span>
+                           ${rackBadge}
+                           ${serialBadge}
+                           ${descBadge}
+                           <div class="pc-qty ${qtyClass}">${p.quantity} <span style="font-size:0.7rem;font-weight:400">${low ? '⚠ LOW' : 'OK'}</span></div>
+                       </div>
+                       <div class="pc-prices">
+                           <span>Cost: $${(p.unit_cost || 0).toFixed(2)}</span>
+                           <span>Price: $${(p.sell_price || 0).toFixed(2)}</span>
+                       </div>
+                   </div>
+                   <div class="pc-actions">
+                       <button class="btn btn-sm btn-success" onclick="adjustStock(${p.id}, 'in')">+ Add Stock</button>
+                       <button class="btn btn-sm btn-danger" onclick="adjustStock(${p.id}, 'out')">- Remove Stock</button>
+                   </div>
+               </div>`;
+          }).join('');
+    }
+
+    function showLowStock() { loadProducts('low'); }
+    function showAllStock() {
+        document.getElementById('searchInput').value = '';
+        loadProducts();
+    }
+
+    // Stock adjustments
+    function adjustStock(productId, type) {
+        const action = type === 'in' ? 'receive' : 'remove';
+        const qty = prompt('Enter quantity to ' + action + ':');
+        if (!qty || isNaN(qty) || qty <= 0 || qty === '') return;
+        
+        fetch(API + '/api/stock-moves', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: parseInt(qty),
+                type: type,
+                note: type === 'in' ? 'Received' : 'Issued'
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.quantity !== undefined) {
+                showToast(type === 'in' ? `✅ +${qty} stock added` : `📤 -${qty} stock removed`);
+                loadProducts(document.getElementById('searchInput').value);
+                loadStockLog();
+            } else {
+                showToast(data.error || 'Stock update failed', true);
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    // Stock log
+    function loadStockLog() {
+        fetch(API + '/api/stock-log', { headers: { 'Authorization': 'Bearer ' + token } })
+        .then(r => r.json())
+        .then(logs => {
+            const container = document.getElementById('stockLog');
+            if (!logs.length) {
+                container.innerHTML = '<div class="loading">No movements yet</div>';
+                return;
+            }
+            
+            container.innerHTML = logs.map(l => {
+                const badgeClass = l.type === 'in' ? 'badge-in' : l.type === 'out' ? 'badge-out' : 'badge-ok';
+                const badgeText = l.type === 'in' ? '+ RECEIVED' : l.type === 'out' ? '- ISSUED' : 'RESET';
+                return `<div class="log-item">
+                    <div class="log-left">
+                        <div class="log-product">${l.product_name}</div>
+                        <div class="log-note">${l.note || ''}</div>
+                    </div>
+                    <div class="log-right">
+                        <div class="log-qty" style="color:${l.type === 'in' ? 'var(--success)' : 'var(--danger)'}">${l.move > 0 ? '+' : ''}${l.move} <span class="badge ${badgeClass}">${badgeText}</span></div>
+                        <div class="log-date">${l.from_qty} → ${l.to_qty} · ${new Date(l.created_at).toLocaleString()}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('stockLog').innerHTML = '<div class="loading">Failed to load log</div>';
+        });
+    }
+
+    // Product CRUD
+    function showAddProduct() {
+        document.getElementById('editId').value = '';
+        document.getElementById('modalTitle').textContent = 'Add Product';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodSku').value = '';
+        document.getElementById('prodCategory').value = '';
+        document.getElementById('prodBrand').value = '';
+        document.getElementById('prodRack').value = '';
+        document.getElementById('prodSerial').value = '';
+        document.getElementById('prodDesc').value = '';
+        document.getElementById('prodPerson').value = '';
+        document.getElementById('prodCompany').value = '';
+        document.getElementById('prodCost').value = '';
+        document.getElementById('prodPrice').value = '';
+        document.getElementById('prodMin').value = '5';
+        document.getElementById('prodQty').value = '0';
+        openModal();
+      }
+
+    function editProduct(id) {
+        fetch(API + '/api/products/' + id, { headers: { 'Authorization': 'Bearer ' + token } })
+           .then(r => r.json())
+           .then(product => {
+            openModal();
+            document.getElementById('editId').value = product.id;
+            document.getElementById('modalTitle').textContent = 'Edit Product';
+            document.getElementById('prodName').value = product.name;
+            document.getElementById('prodSku').value = product.sku || '';
+            document.getElementById('prodCategory').value = product.category_id || '';
+            document.getElementById('prodBrand').value = product.brand || '';
+            document.getElementById('prodRack').value = product.rack || '';
+            document.getElementById('prodSerial').value = product.serial || '';
+            document.getElementById('prodDesc').value = product.description || '';
+            document.getElementById('prodPerson').value = product.person || '';
+            document.getElementById('prodCompany').value = product.company || '';
+            document.getElementById('prodCost').value = product.unit_cost || '';
+            document.getElementById('prodPrice').value = product.sell_price || '';
+            document.getElementById('prodMin').value = product.min_qty || 5;
+            document.getElementById('prodQty').value = product.quantity || 0;
+           })
+           .catch(err => showToast('Error: ' + err.message, true));
+        }
+
+    function openModal(modalId) {
+        if (modalId) {
+            document.getElementById(modalId).classList.add('active');
+          } else {
+            document.getElementById('productModal').classList.add('active');
+          }
+      }
+    window.openModal = openModal;
+
+    function closeModal() {
+        document.getElementById('productModal').classList.remove('active');
+    }
+
+    function saveProduct(event) {
+        event.preventDefault();
+        
+        const id = document.getElementById('editId').value;
+        const data = {
+            name: document.getElementById('prodName').value,
+            sku: document.getElementById('prodSku').value,
+            category_id: document.getElementById('prodCategory').value || null,
+            brand: document.getElementById('prodBrand').value || null,
+            rack: document.getElementById('prodRack').value || null,
+            serial: document.getElementById('prodSerial').value || null,
+            description: document.getElementById('prodDesc').value || null,
+            person: document.getElementById('prodPerson').value || null,
+            company: document.getElementById('prodCompany').value || null,
+            quantity: parseInt(document.getElementById('prodQty').value) || 0,
+            unit_cost: parseFloat(document.getElementById('prodCost').value) || 0,
+            sell_price: parseFloat(document.getElementById('prodPrice').value) || 0,
+            min_qty: parseInt(document.getElementById('prodMin').value) || 5
+        };
+        
+        const url = id ? API + '/api/products/' + id : API + '/api/products';
+        const method = id ? 'PUT' : 'POST';
+        
+        fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+             },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(result => {
+           if (result.id || result.deleted) {
+                closeModal();
+                showToast(result.id ? '✅ Product saved' : '✅ Product deleted');
+                loadProducts(document.getElementById('searchInput').value);
+             } else {
+                showToast(result.error || 'Save failed', true);
+             }
+         })
+        .catch(err => showToast('Error: ' + err.message, true));
+     }
+
+    // Seed data on first load
+    fetch(API + '/api/seed', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+    }).catch(() => {});
+
+    // Auto-check login on page load
+    if (token) {
+        showApp();
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+
+     // Explicitly attach search input listener
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            console.log('Search input changed:', this.value);
+            loadProducts();
+         });
+    }
+
+      // Delete product
+    function deleteProduct(id) {
+        fetch(API + '/api/products/' + id, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(r => r.json())
+        .then(product => {
+            document.getElementById('deleteConfirmProductId').value = id;
+            document.getElementById('deleteProductName').value = product.name;
+            openModal('deleteConfirmModal');
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    // Confirm delete from modal
+    function confirmDeleteProduct(event) {
+        event.preventDefault();
+        const id = document.getElementById('deleteConfirmProductId').value;
+        
+        fetch(API + '/api/products/' + id, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.deleted) {
+                closeDeleteConfirm();
+                showToast('✅ Product deleted');
+                loadProducts(document.getElementById('searchInput').value);
+            } else {
+                showToast(result.error || 'Delete failed', true);
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    function closeDeleteConfirm() {
+        document.getElementById('deleteConfirmModal').classList.remove('active');
+    }
+
+     // Open remove stock modal
+    function openRemoveModal(id, name, currentQty) {
+        document.getElementById('removeStockProductId').value = id;
+        document.getElementById('removeStockProductName').value = name;
+        document.getElementById('removeStockMaxQty').value = currentQty;
+        document.getElementById('removeQty').value = '';
+        document.getElementById('removeQty').max = currentQty;
+        document.getElementById('removePerson').value = '';
+        document.getElementById('removeCompany').value = '';
+        document.getElementById('removeNote').value = '';
+        openModal('removeStockModal');
+    }
+
+    function closeRemoveModal() {
+        document.getElementById('removeStockModal').classList.remove('active');
+    }
+
+    function submitRemoveStock(event) {
+        event.preventDefault();
+        const id = document.getElementById('removeStockProductId').value;
+        const qty = document.getElementById('removeQty').value;
+        const maxQty = parseInt(document.getElementById('removeStockMaxQty').value);
+        const person = document.getElementById('removePerson').value.trim();
+        const company = document.getElementById('removeCompany').value.trim();
+        const note = document.getElementById('removeNote').value.trim();
+
+        if (!qty || isNaN(qty) || qty <= 0) {
+            showToast('Please enter a valid quantity', true); return;
+        }
+        if (parseInt(qty) > maxQty) {
+            showToast('Cannot remove more than ' + maxQty + ' in stock', true); return;
+        }
+
+        let noteText = 'Removed via desktop';
+        if (person && company) noteText += ' by ' + person + ' (' + company + ')';
+        else if (person) noteText += ' by ' + person;
+        if (note) noteText += ' - ' + note;
+
+        fetch(API + '/api/stock-moves', {
+            method: 'POST',
+            headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token
+              },
+            body: JSON.stringify({
+                product_id: id,
+                quantity: parseInt(qty),
+                type: 'out',
+                note: noteText
+              })
+          })
+          .then(r => r.json())
+          .then(data => {
+            if (data.quantity !== undefined) {
+                closeRemoveModal();
+                showToast('✅ ' + qty + ' units removed');
+                loadProducts(document.getElementById('searchInput').value);
+                loadStockLog();
+               } else {
+                showToast(data.error || 'Remove failed', true);
+               }
+           })
+          .catch(err => showToast('Error: ' + err.message, true));
+    }
+      </script>
+
+    <!-- ==================== SERIAL NUMBER FUNCTIONS ==================== -->
+    <script>
+    // Current serial modal state
+    let currentSerialProductId = null;
+    let currentSerialProductName = '';
+
+    function openSerialsModal(productId, productName) {
+        currentSerialProductId = productId;
+        currentSerialProductName = productName;
+        document.getElementById('serialsProductName').textContent = productName;
+        document.getElementById('newSerial').value = '';
+        document.getElementById('newSerialStatus').value = 'in_stock';
+        document.getElementById('newSerialNote').value = '';
+        document.getElementById('bulkSerialText').value = '';
+        document.getElementById('bulkAddResult').textContent = '';
+        openModal('serialsModal');
+        loadSerialsList();
+    }
+
+    function closeSerialsModal() {
+        document.getElementById('serialsModal').classList.remove('active');
+        currentSerialProductId = null;
+     }
+
+    function loadSerialsList() {
+        if (!currentSerialProductId) return;
+        const listEl = document.getElementById('serialsList');
+        listEl.innerHTML = '<div class="loading">Loading serials...</div>';
+
+         // Fetch product data for stats
+        fetch(window.API + '/api/products/' + currentSerialProductId, {
+            headers: { 'Authorization': 'Bearer ' + window.token }
+         })
+        .then(r => r.json())
+        .then(product => {
+            // Update header with stats
+            const serials = product.serials || [];
+            const total = serials.length;
+            const inStock = serials.filter(s => s.status === 'in_stock').length;
+            const onOrder = serials.filter(s => s.status === 'on_order').length;
+            const defective = serials.filter(s => s.status === 'defective').length;
+
+            document.getElementById('serialsTotal').textContent = 'Total: ' + total;
+            document.getElementById('serialsInStock').textContent = 'In Stock: ' + inStock;
+            document.getElementById('serialsOnOrder').textContent = 'On Order: ' + onOrder;
+            document.getElementById('serialsDefective').textContent = 'Defective: ' + defective;
+
+            renderSerialsList(serials);
+        })
+        .catch(() => {
+            listEl.innerHTML = '<div class="loading">Failed to load serials.</div>';
+        });
+    }
+
+    function renderSerialsList(serials) {
+        const listEl = document.getElementById('serialsList');
+
+        if (!serials || serials.length === 0) {
+            listEl.innerHTML = '<div class="loading">No serial numbers registered for this product yet. Add one above.</div>';
+            return;
+        }
+
+        const statusColors = {
+            in_stock: '#28a745',
+            on_order: '#ffc107',
+            defective: '#dc3545',
+            sold: '#6c757d',
+            warranty: '#17a2b8'
+        };
+
+        const statusLabels = {
+            in_stock: 'In Stock',
+            on_order: 'On Order',
+            defective: 'Defective',
+            sold: 'Sold',
+            warranty: 'Warranty'
+        };
+
+        listEl.innerHTML = serials.map(s => {
+            const color = statusColors[s.status] || '#6c757d';
+            const label = statusLabels[s.status] || s.status;
+            const createdAt = s.created_at ? new Date(s.created_at).toLocaleDateString() : 'N/A';
+            return `<div style="padding:10px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:120px; font-family:monospace; font-size:0.9rem;">${s.serial}</div>
+                <select onchange="updateSerialStatus(${s.id}, this.value)" style="padding:4px 8px; border:1px solid ${color}; border-radius:4px; background:${color}22; color:${color}; font-size:0.8rem; cursor:pointer;">
+                    <option value="in_stock" ${s.status === 'in_stock' ? 'selected' : ''}>In Stock</option>
+                    <option value="on_order" ${s.status === 'on_order' ? 'selected' : ''}>On Order</option>
+                    <option value="defective" ${s.status === 'defective' ? 'selected' : ''}>Defective</option>
+                    <option value="sold" ${s.status === 'sold' ? 'selected' : ''}>Sold</option>
+                    <option value="warranty" ${s.status === 'warranty' ? 'selected' : ''}>Warranty</option>
+                </select>
+                <input type="text" value="${s.notes || ''}" placeholder="Note" style="flex:2; min-width:100px; padding:4px 8px; border:1px solid var(--border); border-radius:4px; font-size:0.8rem;" onchange="updateSerialNote(${s.id}, this.value)">
+                <span style="font-size:0.7rem; color:var(--text-light);">${createdAt}</span>
+                <button onclick="deleteSerialNumber(${s.id}, '${s.serial.replace(/'/g, "\\'")}')" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;" title="Remove serial">🗑</button>
+            </div>`;
+        }).join('');
+    }
+
+    function addSerialNumber() {
+        const serial = document.getElementById('newSerial').value.trim();
+        const status = document.getElementById('newSerialStatus').value;
+        const note = document.getElementById('newSerialNote').value.trim();
+
+        if (!serial) {
+            showToast('Please enter a serial number', true);
+            return;
+        }
+
+       fetch(window.API + '/api/products/' + currentSerialProductId + '/serials', {
+            method: 'POST',
+            headers: {
+                 'Content-Type': 'application/json',
+                 'Authorization': 'Bearer ' + window.token
+             },
+            body: JSON.stringify({ serial, status, notes: note })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, true);
+            } else {
+                showToast('✅ Serial ' + serial + ' added');
+                document.getElementById('newSerial').value = '';
+                document.getElementById('newSerialNote').value = '';
+                loadSerialsList();
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    function bulkAddSerials() {
+        const text = document.getElementById('bulkSerialText').value.trim();
+        const status = document.getElementById('newSerialStatus').value;
+        const resultEl = document.getElementById('bulkAddResult');
+
+        if (!text) {
+            showToast('Please enter serial numbers', true);
+            return;
+        }
+
+        const serialList = text.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+
+        resultEl.innerHTML = '<span style="color:var(--accent);">Processing ' + serialList.length + ' serials...</span>';
+
+      fetch(window.API + '/api/products/' + currentSerialProductId + '/serials/bulk', {
+            method: 'POST',
+            headers: {
+                 'Content-Type': 'application/json',
+                 'Authorization': 'Bearer ' + window.token
+              },
+            body: JSON.stringify({ serials: serialList.map(s => ({ serial: s, status })) })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, true);
+            } else {
+                let msg = '✅ Added ' + data.added + ' serials';
+                if (data.skipped > 0) msg += ', ' + data.skipped + ' skipped (duplicates)';
+                showToast(msg);
+                resultEl.innerHTML = '<span style="color:var(--success);">' + msg + '</span>';
+                document.getElementById('bulkSerialText').value = '';
+                loadSerialsList();
+            }
+        })
+        .catch(err => {
+            showToast('Upload failed: ' + err.message, true);
+            resultEl.innerHTML = '<span style="color:var(--danger);">Upload failed.</span>';
+        });
+    }
+
+    function updateSerialStatus(id, status) {
+fetch(window.API + '/api/serials/' + id, {
+            method: 'PUT',
+            headers: {
+                 'Content-Type': 'application/json',
+                 'Authorization': 'Bearer ' + window.token
+              },
+            body: JSON.stringify({ status })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, true);
+            } else {
+                showToast('✅ Serial status updated');
+                loadSerialsList();
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    function updateSerialNote(id, note) {
+        fetch(window.API + '/api/serials/' + id, {
+            method: 'PUT',
+            headers: {
+                 'Content-Type': 'application/json',
+                 'Authorization': 'Bearer ' + window.token
+              },
+            body: JSON.stringify({ notes: note })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, true);
+            } else {
+                showToast('✅ Note updated');
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+
+    function deleteSerialNumber(id, serial) {
+        if (!confirm('Remove serial number "' + serial + '"?\nThe product quantity will be decreased by 1.')) return;
+
+        fetch(API + '/api/serials/' + id, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, true);
+            } else {
+                showToast('✅ Serial ' + serial + ' removed');
+                loadSerialsList();
+            }
+        })
+        .catch(err => showToast('Error: ' + err.message, true));
+    }
+      </script>
+
+</body>
+</html>

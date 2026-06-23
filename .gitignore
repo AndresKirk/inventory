@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.local
+*.db
+*.log
+.DS_Store
+npm-debug.log*
+.yarn/install-state.gz
